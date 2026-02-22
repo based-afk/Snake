@@ -1,0 +1,410 @@
+:root {
+  --rows: 20;
+  --cols: 20;
+  --cell-size: 30px;
+  --gap: 1px;
+
+  --bg-from: #040814;
+  --bg-to: #01030b;
+  --grid-bg: rgba(255, 255, 255, 0.06);
+  --grid-border: rgba(255, 255, 255, 0.12);
+  --grid-line: rgba(255, 255, 255, 0.04);
+
+  --snake-head: #7cf6ff;
+  --snake-body: #38d9ff;
+  --snake-glow: rgba(120, 240, 255, 0.55);
+
+  --food-outer: #ffb35c;
+  --food-inner: #ffe87a;
+  --food-glow: rgba(255, 186, 94, 0.55);
+
+  --text: #e9f2ff;
+  --muted: #a6b3c7;
+  --accent: #66e0ff;
+  --button-bg: rgba(255, 255, 255, 0.08);
+  --button-border: rgba(255, 255, 255, 0.18);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  font-family: "Orbitron", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  background: linear-gradient(180deg, var(--bg-from), var(--bg-to));
+  overflow: hidden;
+}
+
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(255, 255, 255, 0.05),
+      transparent 35%
+    ),
+    radial-gradient(
+      circle at 80% 30%,
+      rgba(255, 255, 255, 0.04),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 50% 80%,
+      rgba(255, 255, 255, 0.06),
+      transparent 45%
+    );
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+  background-size: 260px 260px;
+  opacity: 0.65;
+  mix-blend-mode: screen;
+}
+.stars-1 {
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, #fff, transparent 60%),
+    radial-gradient(1px 1px at 60% 70%, #9cc7ff, transparent 60%);
+  animation: driftX 140s linear infinite;
+  opacity: 0.28;
+}
+.stars-2 {
+  background-image:
+    radial-gradient(1.5px 1.5px at 10% 80%, #d6e6ff, transparent 55%),
+    radial-gradient(1.5px 1.5px at 70% 20%, #ffffff, transparent 60%);
+  animation: driftY 180s linear infinite;
+  opacity: 0.38;
+}
+.stars-3 {
+  background-image:
+    radial-gradient(2px 2px at 40% 50%, #8ae0ff, transparent 50%),
+    radial-gradient(2px 2px at 85% 60%, #ffffff, transparent 55%);
+  animation: driftXY 220s linear infinite;
+  opacity: 0.22;
+}
+
+.container {
+  position: relative;
+  z-index: 2;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.header {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  text-shadow: 0 0 10px rgba(102, 224, 255, 0.35);
+}
+
+.scoreboard {
+  display: flex;
+  gap: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--grid-border);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.controls {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+main {
+  position: relative;
+}
+
+.board-wrap {
+  position: relative;
+  display: inline-block;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(4px) saturate(120%);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.35),
+    0 0 18px rgba(102, 224, 255, 0.12);
+  overflow: hidden;
+}
+
+.board-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto -10%;
+  height: 60%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(102, 224, 255, 0.18),
+    transparent 60%
+  );
+  filter: blur(32px);
+  pointer-events: none;
+}
+
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--cell-size));
+  grid-template-rows: repeat(var(--rows), var(--cell-size));
+  gap: var(--gap);
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--grid-bg);
+  border: 1px solid var(--grid-border);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(2px) saturate(115%);
+}
+
+.grid::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: calc(var(--cell-size) + var(--gap))
+    calc(var(--cell-size) + var(--gap));
+  border-radius: 10px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.cell {
+  width: var(--cell-size);
+  height: var(--cell-size);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.18);
+  transition:
+    background 80ms linear,
+    box-shadow 80ms linear;
+}
+
+.cell.snake-body {
+  background: linear-gradient(
+    145deg,
+    rgba(56, 217, 255, 0.35),
+    rgba(56, 217, 255, 0.75)
+  );
+  box-shadow:
+    0 0 10px var(--snake-glow),
+    inset 0 0 6px rgba(0, 0, 0, 0.16);
+  border-color: rgba(120, 240, 255, 0.3);
+}
+
+.cell.snake-head {
+  background: linear-gradient(
+    145deg,
+    rgba(124, 246, 255, 0.45),
+    rgba(124, 246, 255, 0.95)
+  );
+  box-shadow:
+    0 0 12px var(--snake-glow),
+    inset 0 0 8px rgba(0, 0, 0, 0.18);
+  border-color: rgba(124, 246, 255, 0.6);
+}
+
+.cell.food {
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--food-inner),
+    var(--food-outer) 55%,
+    rgba(0, 0, 0, 0.1) 70%
+  );
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px var(--food-glow),
+    inset 0 0 6px rgba(0, 0, 0, 0.16);
+  animation: pulse 2s ease-in-out infinite;
+  border: 1px solid rgba(255, 232, 122, 0.4);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(2, 4, 12, 0.6);
+  backdrop-filter: blur(6px);
+}
+.overlay.hidden {
+  display: none;
+}
+
+.overlay-content {
+  background: rgba(12, 16, 32, 0.9);
+  padding: 22px 26px;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid rgba(102, 224, 255, 0.3);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(102, 224, 255, 0.25);
+}
+
+#restart {
+  background: linear-gradient(
+    90deg,
+    rgba(102, 224, 255, 0.2),
+    rgba(102, 224, 255, 0.4)
+  );
+  color: var(--text);
+  border: 1px solid rgba(102, 224, 255, 0.6);
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    filter 160ms ease;
+  box-shadow: 0 8px 20px rgba(102, 224, 255, 0.25);
+}
+#restart:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 10px 28px rgba(102, 224, 255, 0.35);
+}
+
+.level-up {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(102, 224, 255, 0.7);
+  opacity: 0;
+}
+
+.level-up.show {
+  animation: levelFloat 1.4s ease-out forwards;
+}
+
+.score-bump {
+  animation: scorePulse 0.45s ease;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 0 12px var(--food-glow),
+      inset 0 0 8px rgba(0, 0, 0, 0.18);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow:
+      0 0 18px var(--food-glow),
+      inset 0 0 10px rgba(0, 0, 0, 0.2);
+  }
+}
+
+@keyframes levelFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  75% {
+    opacity: 0.9;
+    transform: translateY(-12px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.98);
+  }
+}
+
+@keyframes scorePulse {
+  0% {
+    text-shadow: 0 0 0 rgba(102, 224, 255, 0);
+  }
+  40% {
+    text-shadow: 0 0 14px rgba(102, 224, 255, 0.6);
+  }
+  100% {
+    text-shadow: 0 0 0 rgba(102, 224, 255, 0);
+  }
+}
+
+@keyframes driftX {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-240px);
+  }
+}
+@keyframes driftY {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-240px);
+  }
+}
+@keyframes driftXY {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-180px, -160px);
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --cell-size: 26px;
+  }
+  .header {
+    max-width: 760px;
+  }
+}
+
+@media (max-width: 540px) {
+  :root {
+    --cell-size: 20px;
+  }
+  .container {
+    padding: 12px;
+  }
+  .header {
+    flex-direction: column;
+    gap: 8px;
+    text-align: center;
+  }
+}
